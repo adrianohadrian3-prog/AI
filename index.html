@@ -2,7 +2,7 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="icon-192.png">
@@ -16,7 +16,7 @@
 :root{--bg:#faf9f5;--side:#f0eee6;--card:#fff;--ink:#1f1e1d;--mut:#73726c;--line:#e5e3da;--acc:#c96442;--ubub:#ede9dd;--hover:#e6e3d8}
 @media(prefers-color-scheme:dark){:root{--bg:#262624;--side:#1f1e1d;--card:#30302e;--ink:#f0eee6;--mut:#a09f98;--line:#3d3d3a;--acc:#d97757;--ubub:#141413;--hover:#33332f}}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
+html,body{height:100%;width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -130,7 +130,7 @@ dialog h2{font:500 20px Georgia,serif;margin-bottom:4px}
 dialog .hint{color:var(--mut);font-size:13px;margin-bottom:14px}
 .f{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--card)}
 .f b{font-weight:600;font-size:14px}
-.f input{width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13px ui-monospace,Menlo,monospace}
+.f input{width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px ui-monospace,Menlo,monospace}
 .btn{padding:8px 16px;border-radius:10px;background:var(--acc);color:#fff;font-weight:500}
 .btn.g{background:none;color:var(--mut)}
 @media(max-width:760px){#side{position:fixed;inset:0 auto 0 0;z-index:5;box-shadow:4px 0 24px rgba(0,0,0,.2)}body.closed #side{margin-left:-290px}}
@@ -600,7 +600,10 @@ const fromS=s=>s?{email:s.user.email,name:(s.user.user_metadata||{}).full_name||
 function ini(){const n=(set.name||(user&&user.name)||(user&&user.email)||'?').trim();const w=n.split(/[\s@._-]+/).filter(Boolean);return((w[0]||'?')[0]+(w[1]?w[1][0]:(w[0]||'')[1]||'')).toUpperCase()}
 function setUser(u){user=u;$('#login').style.display=u?'none':'flex';if(!sb)sv('faby_user',u)}
 if(sb){sb.auth.getSession().then(({data})=>setUser(fromS(data.session)));sb.auth.onAuthStateChange((_,s)=>setUser(fromS(s)))}else setUser(ld('faby_user',null));
-$('#gbtn').onclick=()=>{if(sb)sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});else setUser({email:'demo@faby.app',name:'Demo Faby'})};
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const CAPB=NATIVE?window.Capacitor.registerPlugin('Browser'):null,CAPA=NATIVE?window.Capacitor.registerPlugin('App'):null;
+if(NATIVE&&sb)CAPA.addListener('appUrlOpen',async({url})=>{try{if(!url||url.indexOf('com.faby.ia://')!==0)return;const h=new URLSearchParams(url.split('#')[1]||''),q=new URLSearchParams((url.split('?')[1]||'').split('#')[0]);if(h.get('access_token')&&h.get('refresh_token'))await sb.auth.setSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')});else if(q.get('code'))await sb.auth.exchangeCodeForSession(q.get('code'));try{await CAPB.close()}catch(e){}}catch(e){}});
+$('#gbtn').onclick=async()=>{if(!sb){setUser({email:'demo@faby.app',name:'Demo Faby'});return}if(NATIVE){const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:'com.faby.ia://login-callback',skipBrowserRedirect:true}});if(r.data&&r.data.url)await CAPB.open({url:r.data.url})}else sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})};
 const IC={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3-6 8-6s8 2 8 6z"/>',card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',bell:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',reflex:'<path d="M5 15a7 7 0 0 1 14 0zM3 18h18M6 21h12"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><rect x="9.5" y="11" width="5" height="4" rx="1"/>',share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"/>',plug:'<path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/>',voice:'<path d="M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2"/>',tab:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 15h16"/>',haptic:'<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>',full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',font:'<path d="M4 6h10M9 6v12M14 12h6M17 12v6"/>',logout:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'};
 const ico=k=>'<svg viewBox="0 0 24 24">'+IC[k]+'</svg>';
 const sr=(k,ic,t,sub,r)=>'<div class="srow" data-k="'+k+'">'+ico(ic)+'<div class="st"><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(r||'')+'</div>';
